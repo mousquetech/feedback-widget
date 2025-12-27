@@ -1,0 +1,35 @@
+{
+  "name": "@mousquetech/feedback-widget",
+  "version": "1.0.0",
+  "description": "Lightweight, accessible feedback widget with screenshot capture and console logs",
+  "main": "feedback-widget.min.js",
+  "files": [
+    "feedback-widget.js",
+    "feedback-widget.min.js"
+  ],
+  "scripts": {
+    "build": "npx terser feedback-widget.js -c -m -o feedback-widget.min.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mousquetech/feedback-widget.git"
+  },
+  "keywords": [
+    "feedback",
+    "widget",
+    "screenshot",
+    "bug-report",
+    "user-feedback",
+    "html2canvas",
+    "console-logs",
+    "accessible",
+    "a11y",
+    "lightweight"
+  ],
+  "author": "Mousquetech",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/mousquetech/feedback-widget/issues"
+  },
+  "homepage": "https://github.com/mousquetech/feedback-widget#readme"
+}

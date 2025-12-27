@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Feedback Widget - Demo</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+    
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    
+    h1 {
+      color: white;
+      text-align: center;
+      margin-bottom: 10px;
+      font-size: 2.5rem;
+    }
+    
+    .subtitle {
+      color: rgba(255,255,255,0.8);
+      text-align: center;
+      margin-bottom: 40px;
+    }
+    
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 30px;
+      margin-bottom: 20px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+    }
+    
+    .card h2 {
+      color: #1f2937;
+      margin-bottom: 15px;
+      font-size: 1.3rem;
+    }
+    
+    .card p {
+      color: #6b7280;
+      line-height: 1.6;
+    }
+    
+    pre {
+      background: #1f2937;
+      color: #e5e7eb;
+      padding: 20px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+    
+    code {
+      color: #10b981;
+    }
+    
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-top: 20px;
+    }
+    
+    .feature {
+      background: #f3f4f6;
+      padding: 15px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    
+    .feature-icon {
+      width: 32px;
+      height: 32px;
+      background: #6366f1;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .feature-icon svg {
+      width: 18px;
+      height: 18px;
+      fill: white;
+    }
+    
+    .stats {
+      display: flex;
+      gap: 30px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+    
+    .stat {
+      text-align: center;
+    }
+    
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: #6366f1;
+    }
+    
+    .stat-label {
+      font-size: 0.85rem;
+      color: #6b7280;
+    }
+    
+    .test-buttons {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 15px;
+    }
+    
+    .test-btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    
+    .test-btn:active { transform: scale(0.95); }
+    
+    .test-btn.log { background: #3b82f6; color: white; }
+    .test-btn.warn { background: #f59e0b; color: white; }
+    .test-btn.error { background: #ef4444; color: white; }
+    
+    @media (max-width: 600px) {
+      h1 { font-size: 1.8rem; }
+      .card { padding: 20px; }
+      pre { font-size: 11px; padding: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🚀 Feedback Widget</h1>
+    <p class="subtitle">Widget léger pour collecter les retours utilisateurs</p>
+    
+    <div class="card">
+      <h2>✨ Fonctionnalités</h2>
+      <div class="features">
+        <div class="feature">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+          </div>
+          <span>Capture d'écran</span>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M20 4H4v2h16V4zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1zm-9 4H6v-4h6v4z"/></svg>
+          </div>
+          <span>Console logs (30s)</span>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+          </div>
+          <span>Webhook n8n</span>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z"/></svg>
+          </div>
+          <span>100% Responsive</span>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M10 9h4V6h3l-5-5-5 5h3v3zm-1 1H6V7l-5 5 5 5v-3h3v-4zm14 2l-5-5v3h-3v4h3v3l5-5zm-9 3h-4v3H7l5 5 5-5h-3v-3z"/></svg>
+          </div>
+          <span>Déplaçable</span>
+        </div>
+        <div class="feature">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg>
+          </div>
+          <span>Minimisable</span>
+        </div>
+      </div>
+      
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-value">~5KB</div>
+          <div class="stat-label">Gzipped</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">0</div>
+          <div class="stat-label">Dépendances</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">FR/EN</div>
+          <div class="stat-label">Langues</div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="card">
+      <h2>📦 Installation</h2>
+      <pre><code>&lt;script 
+  src="https://your-cdn.com/feedback-widget.min.js"
+  data-webhook="https://n8n.mousquetech.com/webhook/feedback"
+  data-app="MonApp"
+  data-color="#6366f1"
+  data-position="bottom-right"
+  data-lang="fr"
+&gt;&lt;/script&gt;</code></pre>
+    </div>
+    
+    <div class="card">
+      <h2>🧪 Tester les logs</h2>
+      <p>Clique sur ces boutons pour générer des logs qui seront capturés par le widget :</p>
+      <div class="test-buttons">
+        <button class="test-btn log" onclick="console.log('Test log message', {user: 'demo', action: 'click'})">
+          console.log()
+        </button>
+        <button class="test-btn warn" onclick="console.warn('Test warning message')">
+          console.warn()
+        </button>
+        <button class="test-btn error" onclick="console.error('Test error message')">
+          console.error()
+        </button>
+        <button class="test-btn error" onclick="throw new Error('Test uncaught error')">
+          Throw Error
+        </button>
+      </div>
+    </div>
+    
+    <div class="card">
+      <h2>⚙️ Options</h2>
+      <pre><code>data-webhook   → URL du webhook (requis)
+data-app       → Nom de l'application (défaut: hostname)
+data-color     → Couleur principale (défaut: #6366f1)
+data-position  → Position: bottom-right, bottom-left, 
+                 top-right, top-left (défaut: bottom-right)
+data-lang      → Langue: fr, en (défaut: fr)</code></pre>
+    </div>
+    
+    <div class="card">
+      <h2>📤 Payload envoyé</h2>
+      <pre><code>{
+  "app": "MonApp",
+  "message": "Message de l'utilisateur",
+  "screenshot": "data:image/jpeg;base64,...",
+  "logs": [
+    { "time": "2025-01-15T10:30:00Z", "level": "error", "message": "..." }
+  ],
+  "url": "https://example.com/page",
+  "userAgent": "Mozilla/5.0 ...",
+  "viewport": { "width": 1920, "height": 1080 },
+  "screen": { "width": 2560, "height": 1440 },
+  "timestamp": "2025-01-15T10:30:15Z",
+  "language": "fr-FR"
+}</code></pre>
+    </div>
+  </div>
+
+  <!-- Le widget ! -->
+  <script 
+    src="./feedback-widget.js"
+    data-webhook="https://webhook.site/test"
+    data-app="DemoApp"
+    data-color="#6366f1"
+    data-position="bottom-right"
+    data-lang="fr"
+  ></script>
+</body>
+</html>

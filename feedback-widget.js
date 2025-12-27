@@ -49,13 +49,17 @@
       screenshot: 'Capture d\'écran',
       screenshotTaking: 'Capture en cours...',
       screenshotDone: 'Capture ajoutée',
+      screenshotTooBig: 'Image réduite (taille max)',
       send: 'Envoyer',
       sending: 'Envoi...',
       success: 'Merci pour votre retour !',
       error: 'Erreur, veuillez réessayer',
+      errorMessageTooLong: 'Message trop long (max 5000 caractères)',
       close: 'Fermer',
       minimize: 'Réduire',
-      logsIncluded: 'Logs console inclus automatiquement'
+      logsIncluded: 'Logs console inclus automatiquement',
+      openFeedback: 'Ouvrir le formulaire de feedback',
+      removeScreenshot: 'Supprimer la capture d\'écran'
     },
     en: {
       title: 'Feedback',
@@ -63,16 +67,29 @@
       screenshot: 'Screenshot',
       screenshotTaking: 'Capturing...',
       screenshotDone: 'Screenshot added',
+      screenshotTooBig: 'Image resized (max size)',
       send: 'Send',
       sending: 'Sending...',
       success: 'Thanks for your feedback!',
       error: 'Error, please try again',
+      errorMessageTooLong: 'Message too long (max 5000 characters)',
       close: 'Close',
       minimize: 'Minimize',
-      logsIncluded: 'Console logs included automatically'
+      logsIncluded: 'Console logs included automatically',
+      openFeedback: 'Open feedback form',
+      removeScreenshot: 'Remove screenshot'
     }
   };
   const t = i18n[CONFIG.lang] || i18n.en;
+
+  // ============================================
+  // Payload Limits
+  // ============================================
+  const LIMITS = {
+    maxMessageLength: 5000,
+    maxScreenshotSize: 500000, // 500KB base64
+    screenshotQualities: [0.8, 0.6, 0.4, 0.2] // Fallback qualities
+  };
 
   // ============================================
   // Console Logs Capture
@@ -146,7 +163,7 @@
     await loadHtml2Canvas();
     const widget = document.getElementById('fw-container');
     if (widget) widget.style.visibility = 'hidden';
-    
+
     try {
       const canvas = await window.html2canvas(document.body, {
         logging: false,
@@ -154,7 +171,27 @@
         scale: Math.min(window.devicePixelRatio, 2),
         ignoreElements: el => el.id === 'fw-container'
       });
-      return canvas.toDataURL('image/jpeg', 0.8);
+
+      // Try different quality levels to stay under size limit
+      for (const quality of LIMITS.screenshotQualities) {
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        if (dataUrl.length <= LIMITS.maxScreenshotSize) {
+          return { dataUrl, wasResized: quality < LIMITS.screenshotQualities[0] };
+        }
+      }
+
+      // If still too large, resize canvas
+      const resizedCanvas = document.createElement('canvas');
+      const scale = 0.5;
+      resizedCanvas.width = canvas.width * scale;
+      resizedCanvas.height = canvas.height * scale;
+      const ctx = resizedCanvas.getContext('2d');
+      ctx.drawImage(canvas, 0, 0, resizedCanvas.width, resizedCanvas.height);
+
+      return {
+        dataUrl: resizedCanvas.toDataURL('image/jpeg', 0.6),
+        wasResized: true
+      };
     } finally {
       if (widget) widget.style.visibility = 'visible';
     }
@@ -207,6 +244,10 @@
 #fw-toast.fw-show{opacity:1;visibility:visible;transform:translateX(-50%) translateY(0)}
 #fw-toast.fw-success{background:#10b981;color:#fff}
 #fw-toast.fw-error{background:#ef4444;color:#fff}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+#fw-char-count{font-size:12px;color:#6b7280;text-align:right;margin-top:4px;min-height:18px}
+#fw-char-count.fw-warning{color:#f59e0b}
+#fw-char-count.fw-error{color:#ef4444}
     `;
     const style = document.createElement('style');
     style.textContent = css;
@@ -224,29 +265,32 @@
     container.id = 'fw-container';
     container.style.cssText = posStyle;
     container.innerHTML = `
-      <button id="fw-trigger" title="${t.title}">
-        <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4V4c0-1.1-.9-2-2-2zm0 15.17L18.83 16H4V4h16v13.17zM7 9h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2z"/></svg>
+      <button id="fw-trigger" title="${t.title}" aria-label="${t.openFeedback}" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4V4c0-1.1-.9-2-2-2zm0 15.17L18.83 16H4V4h16v13.17zM7 9h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2z"/></svg>
       </button>
-      <div id="fw-panel">
+      <div id="fw-panel" role="dialog" aria-modal="true" aria-labelledby="fw-title" aria-describedby="fw-info">
         <div id="fw-header">
-          <h3><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M20 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4V4c0-1.1-.9-2-2-2z"/></svg>${t.title}</h3>
-          <div id="fw-header-actions">
-            <button id="fw-minimize" title="${t.minimize}"><svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z" fill="currentColor" stroke="none"/></svg></button>
-            <button id="fw-close" title="${t.close}"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          <h3 id="fw-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4V4c0-1.1-.9-2-2-2z"/></svg>${t.title}</h3>
+          <div id="fw-header-actions" role="group" aria-label="Actions">
+            <button id="fw-minimize" title="${t.minimize}" aria-label="${t.minimize}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 13H5v-2h14v2z" fill="currentColor" stroke="none"/></svg></button>
+            <button id="fw-close" title="${t.close}" aria-label="${t.close}"><svg viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
           </div>
         </div>
         <div id="fw-body">
-          <textarea id="fw-message" placeholder="${t.placeholder}"></textarea>
-          <button id="fw-screenshot-btn" type="button">
-            <svg viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+          <label for="fw-message" class="sr-only">${t.placeholder}</label>
+          <textarea id="fw-message" placeholder="${t.placeholder}" aria-required="true" maxlength="${LIMITS.maxMessageLength}"></textarea>
+          <div id="fw-char-count" aria-live="polite" aria-atomic="true"></div>
+          <button id="fw-screenshot-btn" type="button" aria-describedby="fw-preview-status">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
             <span>${t.screenshot}</span>
           </button>
-          <div id="fw-preview">
-            <img id="fw-preview-img" src="" alt="Screenshot">
-            <button id="fw-preview-remove" type="button"><svg viewBox="0 0 24 24" fill="none"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+          <span id="fw-preview-status" class="sr-only" aria-live="polite"></span>
+          <div id="fw-preview" role="group" aria-label="Screenshot preview">
+            <img id="fw-preview-img" src="" alt="Screenshot preview">
+            <button id="fw-preview-remove" type="button" aria-label="${t.removeScreenshot}"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
           </div>
-          <div id="fw-info">
-            <svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
+          <div id="fw-info" role="note">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>
             <span>${t.logsIncluded}</span>
           </div>
         </div>
@@ -254,7 +298,7 @@
           <button id="fw-submit" type="button">${t.send}</button>
         </div>
       </div>
-      <div id="fw-toast"></div>
+      <div id="fw-toast" role="alert" aria-live="assertive" aria-atomic="true"></div>
     `;
     document.body.appendChild(container);
     return container;
@@ -283,7 +327,9 @@
       this.closeBtn = document.getElementById('fw-close');
       this.minimizeBtn = document.getElementById('fw-minimize');
       this.message = document.getElementById('fw-message');
+      this.charCount = document.getElementById('fw-char-count');
       this.screenshotBtn = document.getElementById('fw-screenshot-btn');
+      this.previewStatus = document.getElementById('fw-preview-status');
       this.preview = document.getElementById('fw-preview');
       this.previewImg = document.getElementById('fw-preview-img');
       this.previewRemove = document.getElementById('fw-preview-remove');
@@ -298,9 +344,15 @@
       this.screenshotBtn.addEventListener('click', () => this.captureScreenshot());
       this.previewRemove.addEventListener('click', () => this.removeScreenshot());
       this.submitBtn.addEventListener('click', () => this.submit());
-      
+
+      // Character count
+      this.message.addEventListener('input', () => this.updateCharCount());
+
+      // Keyboard navigation
       document.addEventListener('keydown', e => {
         if (e.key === 'Escape' && this.isOpen) this.close();
+        // Focus trap
+        if (e.key === 'Tab' && this.isOpen) this.handleFocusTrap(e);
       });
 
       // Drag (desktop)
@@ -329,20 +381,26 @@
 
     async captureScreenshot() {
       if (this.screenshotBtn.classList.contains('fw-loading')) return;
-      
+
       this.screenshotBtn.classList.add('fw-loading');
       this.screenshotBtn.querySelector('span').textContent = t.screenshotTaking;
-      
+      this.previewStatus.textContent = t.screenshotTaking;
+
       try {
-        this.screenshot = await takeScreenshot();
+        const result = await takeScreenshot();
+        this.screenshot = result.dataUrl;
         this.previewImg.src = this.screenshot;
         this.preview.classList.add('fw-show');
         this.screenshotBtn.classList.add('fw-has-screenshot');
-        this.screenshotBtn.querySelector('span').textContent = t.screenshotDone;
+
+        const statusText = result.wasResized ? t.screenshotTooBig : t.screenshotDone;
+        this.screenshotBtn.querySelector('span').textContent = statusText;
+        this.previewStatus.textContent = statusText;
       } catch (err) {
         originalConsole.error('[FeedbackWidget] Screenshot error:', err);
         this.showToast(t.error, 'error');
         this.screenshotBtn.querySelector('span').textContent = t.screenshot;
+        this.previewStatus.textContent = t.error;
       } finally {
         this.screenshotBtn.classList.remove('fw-loading');
       }
@@ -354,14 +412,60 @@
       this.preview.classList.remove('fw-show');
       this.screenshotBtn.classList.remove('fw-has-screenshot');
       this.screenshotBtn.querySelector('span').textContent = t.screenshot;
+      this.previewStatus.textContent = '';
+    }
+
+    updateCharCount() {
+      const len = this.message.value.length;
+      const max = LIMITS.maxMessageLength;
+      const remaining = max - len;
+
+      if (len === 0) {
+        this.charCount.textContent = '';
+        this.charCount.className = '';
+      } else if (remaining <= 0) {
+        this.charCount.textContent = `0 / ${max}`;
+        this.charCount.className = 'fw-error';
+      } else if (remaining <= 500) {
+        this.charCount.textContent = `${remaining} / ${max}`;
+        this.charCount.className = 'fw-warning';
+      } else {
+        this.charCount.textContent = `${len} / ${max}`;
+        this.charCount.className = '';
+      }
+    }
+
+    handleFocusTrap(e) {
+      const focusable = this.panel.querySelectorAll(
+        'button:not([disabled]), textarea, [tabindex]:not([tabindex="-1"])'
+      );
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     }
 
     async submit() {
       const message = this.message.value.trim();
+
+      // Validate empty message
       if (!message) {
         this.message.focus();
         this.message.style.borderColor = '#ef4444';
         setTimeout(() => this.message.style.borderColor = '', 2000);
+        return;
+      }
+
+      // Validate message length
+      if (message.length > LIMITS.maxMessageLength) {
+        this.showToast(t.errorMessageTooLong, 'error');
+        this.message.focus();
         return;
       }
 
@@ -403,6 +507,8 @@
 
     reset() {
       this.message.value = '';
+      this.charCount.textContent = '';
+      this.charCount.className = '';
       this.removeScreenshot();
     }
 

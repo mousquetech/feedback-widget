@@ -34,8 +34,10 @@
   const CONFIG = {
     webhook: SCRIPT?.getAttribute('data-webhook') || '',
     app: SCRIPT?.getAttribute('data-app') || location.hostname,
+    projectId: SCRIPT?.getAttribute('data-project-id') || '',
     color: SCRIPT?.getAttribute('data-color') || '#6366f1',
     position: SCRIPT?.getAttribute('data-position') || 'bottom-right',
+    mode: SCRIPT?.getAttribute('data-mode') || 'floating', // floating | tab
     lang: SCRIPT?.getAttribute('data-lang') || 'fr',
     logRetention: 30,
     maxLogs: 50
@@ -57,6 +59,7 @@
       errorMessageTooLong: 'Message trop long (max 5000 caractères)',
       close: 'Fermer',
       minimize: 'Réduire',
+      hide: 'Masquer le widget',
       logsIncluded: 'Logs console inclus automatiquement',
       openFeedback: 'Ouvrir le formulaire de feedback',
       removeScreenshot: 'Supprimer la capture d\'écran'
@@ -75,6 +78,7 @@
       errorMessageTooLong: 'Message too long (max 5000 characters)',
       close: 'Close',
       minimize: 'Minimize',
+      hide: 'Hide widget',
       logsIncluded: 'Console logs included automatically',
       openFeedback: 'Open feedback form',
       removeScreenshot: 'Remove screenshot'
@@ -201,14 +205,22 @@
   // Styles
   // ============================================
   function injectStyles() {
+    const isTab = CONFIG.mode === 'tab';
     const css = `
 #fw-container{--fw-color:${CONFIG.color};--fw-radius:12px;--fw-shadow:0 10px 40px rgba(0,0,0,.15);position:fixed;z-index:2147483647;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;line-height:1.5;color:#1f2937}
 #fw-container *,#fw-container *::before,#fw-container *::after{box-sizing:border-box}
-#fw-trigger{width:52px;height:52px;border-radius:50%;background:var(--fw-color);border:none;cursor:pointer;box-shadow:var(--fw-shadow);display:flex;align-items:center;justify-content:center;transition:transform .2s,opacity .2s;padding:0}
-#fw-trigger:hover{transform:scale(1.08)}
+#fw-container.fw-dismissed{display:none}
+#fw-trigger-wrap{position:relative;display:inline-flex}
+#fw-trigger{${isTab ? 'width:auto;height:auto;border-radius:8px 0 0 8px;padding:12px 8px;writing-mode:vertical-rl;text-orientation:mixed;font-size:13px;font-weight:600;color:#fff;gap:8px' : 'width:52px;height:52px;border-radius:50%;padding:0'};background:var(--fw-color);border:none;cursor:pointer;box-shadow:var(--fw-shadow);display:flex;align-items:center;justify-content:center;transition:transform .2s,opacity .2s}
+#fw-trigger:hover{${isTab ? 'opacity:.9' : 'transform:scale(1.08)'}}
 #fw-trigger:active{transform:scale(.95)}
-#fw-trigger svg{width:22px;height:22px;fill:#fff}
+#fw-trigger svg{width:${isTab ? '16px' : '22px'};height:${isTab ? '16px' : '22px'};fill:#fff;flex-shrink:0}
+#fw-trigger span{display:${isTab ? 'block' : 'none'}}
 #fw-trigger.fw-hidden{opacity:0;pointer-events:none;transform:scale(.5)}
+#fw-dismiss{position:absolute;top:-8px;right:-8px;width:20px;height:20px;background:#ef4444;border:2px solid #fff;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:0;transform:scale(.5);transition:all .15s;z-index:1}
+#fw-trigger-wrap:hover #fw-dismiss{opacity:1;transform:scale(1)}
+#fw-dismiss:hover{background:#dc2626;transform:scale(1.1)!important}
+#fw-dismiss svg{width:10px;height:10px;stroke:#fff;stroke-width:2.5}
 #fw-panel{position:absolute;bottom:64px;right:0;width:340px;max-width:calc(100vw - 24px);background:#fff;border-radius:var(--fw-radius);box-shadow:var(--fw-shadow);opacity:0;visibility:hidden;transform:translateY(10px) scale(.95);transition:all .2s ease;overflow:hidden}
 #fw-panel.fw-open{opacity:1;visibility:visible;transform:translateY(0) scale(1)}
 @media(max-width:480px){#fw-panel{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;max-width:100%;border-radius:0;transform:translateY(100%)}#fw-panel.fw-open{transform:translateY(0)}}
@@ -259,15 +271,25 @@
   // ============================================
   function createWidget() {
     const pos = CONFIG.position.split('-');
-    const posStyle = `${pos[0] === 'top' ? 'top:20px' : 'bottom:20px'};${pos[1] === 'left' ? 'left:20px' : 'right:20px'}`;
-    
+    const isTab = CONFIG.mode === 'tab';
+    // Tab mode: stick to edge, floating: 20px margin
+    const posStyle = isTab
+      ? `${pos[0] === 'top' ? 'top:30%' : 'bottom:30%'};${pos[1] === 'left' ? 'left:0' : 'right:0'}`
+      : `${pos[0] === 'top' ? 'top:20px' : 'bottom:20px'};${pos[1] === 'left' ? 'left:20px' : 'right:20px'}`;
+
     const container = document.createElement('div');
     container.id = 'fw-container';
     container.style.cssText = posStyle;
     container.innerHTML = `
-      <button id="fw-trigger" title="${t.title}" aria-label="${t.openFeedback}" aria-haspopup="dialog">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4V4c0-1.1-.9-2-2-2zm0 15.17L18.83 16H4V4h16v13.17zM7 9h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2z"/></svg>
-      </button>
+      <div id="fw-trigger-wrap">
+        <button id="fw-trigger" title="${t.title}" aria-label="${t.openFeedback}" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4V4c0-1.1-.9-2-2-2zm0 15.17L18.83 16H4V4h16v13.17zM7 9h2v2H7zm4 0h2v2h-2zm4 0h2v2h-2z"/></svg>
+          <span>${t.title}</span>
+        </button>
+        <button id="fw-dismiss" title="${t.hide}" aria-label="${t.hide}">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
       <div id="fw-panel" role="dialog" aria-modal="true" aria-labelledby="fw-title" aria-describedby="fw-info">
         <div id="fw-header">
           <h3 id="fw-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4V4c0-1.1-.9-2-2-2z"/></svg>${t.title}</h3>
@@ -321,7 +343,9 @@
     }
 
     cacheElements() {
+      this.triggerWrap = document.getElementById('fw-trigger-wrap');
       this.trigger = document.getElementById('fw-trigger');
+      this.dismissBtn = document.getElementById('fw-dismiss');
       this.panel = document.getElementById('fw-panel');
       this.header = document.getElementById('fw-header');
       this.closeBtn = document.getElementById('fw-close');
@@ -339,6 +363,7 @@
 
     bindEvents() {
       this.trigger.addEventListener('click', () => this.open());
+      this.dismissBtn.addEventListener('click', (e) => { e.stopPropagation(); this.dismiss(); });
       this.closeBtn.addEventListener('click', () => this.close());
       this.minimizeBtn.addEventListener('click', () => this.close());
       this.screenshotBtn.addEventListener('click', () => this.captureScreenshot());
@@ -377,6 +402,11 @@
       this.isOpen = false;
       this.panel.classList.remove('fw-open');
       this.trigger.classList.remove('fw-hidden');
+    }
+
+    dismiss() {
+      this.close();
+      this.container.classList.add('fw-dismissed');
     }
 
     async captureScreenshot() {
@@ -474,6 +504,7 @@
 
       const payload = {
         app: CONFIG.app,
+        projectId: CONFIG.projectId,
         message,
         screenshot: this.screenshot,
         logs: getLogs(),

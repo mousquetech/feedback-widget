@@ -1,37 +1,37 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Feedback Widget - Demo</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
-    
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
       min-height: 100vh;
       padding: 40px 20px;
     }
-    
+
     .container {
-      max-width: 800px;
+      max-width: 900px;
       margin: 0 auto;
     }
-    
+
     h1 {
       color: white;
       text-align: center;
       margin-bottom: 10px;
       font-size: 2.5rem;
     }
-    
+
     .subtitle {
       color: rgba(255,255,255,0.8);
       text-align: center;
       margin-bottom: 40px;
     }
-    
+
     .card {
       background: white;
       border-radius: 16px;
@@ -39,18 +39,18 @@
       margin-bottom: 20px;
       box-shadow: 0 20px 60px rgba(0,0,0,0.15);
     }
-    
+
     .card h2 {
       color: #1f2937;
       margin-bottom: 15px;
       font-size: 1.3rem;
     }
-    
+
     .card p {
       color: #6b7280;
       line-height: 1.6;
     }
-    
+
     pre {
       background: #1f2937;
       color: #e5e7eb;
@@ -60,18 +60,18 @@
       font-size: 13px;
       line-height: 1.6;
     }
-    
+
     code {
       color: #10b981;
     }
-    
+
     .features {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 15px;
       margin-top: 20px;
     }
-    
+
     .feature {
       background: #f3f4f6;
       padding: 15px;
@@ -80,7 +80,7 @@
       align-items: center;
       gap: 10px;
     }
-    
+
     .feature-icon {
       width: 32px;
       height: 32px;
@@ -90,42 +90,42 @@
       align-items: center;
       justify-content: center;
     }
-    
+
     .feature-icon svg {
       width: 18px;
       height: 18px;
       fill: white;
     }
-    
+
     .stats {
       display: flex;
       gap: 30px;
       margin-top: 20px;
       flex-wrap: wrap;
     }
-    
+
     .stat {
       text-align: center;
     }
-    
+
     .stat-value {
       font-size: 2rem;
       font-weight: 700;
       color: #6366f1;
     }
-    
+
     .stat-label {
       font-size: 0.85rem;
       color: #6b7280;
     }
-    
+
     .test-buttons {
       display: flex;
       gap: 10px;
       flex-wrap: wrap;
       margin-top: 15px;
     }
-    
+
     .test-btn {
       padding: 10px 20px;
       border: none;
@@ -134,13 +134,27 @@
       cursor: pointer;
       transition: transform 0.1s;
     }
-    
+
     .test-btn:active { transform: scale(0.95); }
-    
+
     .test-btn.log { background: #3b82f6; color: white; }
     .test-btn.warn { background: #f59e0b; color: white; }
     .test-btn.error { background: #ef4444; color: white; }
-    
+
+    .warning-banner {
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 20px;
+      color: #92400e;
+    }
+
+    .warning-banner strong {
+      display: block;
+      margin-bottom: 5px;
+    }
+
     @media (max-width: 600px) {
       h1 { font-size: 1.8rem; }
       .card { padding: 20px; }
@@ -150,29 +164,58 @@
 </head>
 <body>
   <div class="container">
-    <h1>🚀 Feedback Widget</h1>
-    <p class="subtitle">Widget léger pour collecter les retours utilisateurs</p>
-    
+    <h1>Feedback Widget</h1>
+    <p class="subtitle">Lightweight widget for collecting user feedback - Floating & Tab modes</p>
+
+    <div class="warning-banner">
+      <strong>Demo Mode</strong>
+      This demo uses a mock webhook that logs to the console. Configure <code>data-webhook</code> with your own endpoint for production use.
+    </div>
+
     <div class="card">
-      <h2>✨ Fonctionnalités</h2>
+      <h2>Two Display Modes</h2>
+      <div class="features">
+        <div class="feature">
+          <div class="feature-icon" style="background: #6366f1;">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="white"/></svg>
+          </div>
+          <div>
+            <strong>Floating</strong><br>
+            <span style="font-size: 12px;">Circular button (bottom-right)</span>
+          </div>
+        </div>
+        <div class="feature">
+          <div class="feature-icon" style="background: #10b981;">
+            <svg viewBox="0 0 24 24"><rect x="18" y="6" width="4" height="12" fill="white"/></svg>
+          </div>
+          <div>
+            <strong>Tab</strong><br>
+            <span style="font-size: 12px;">Vertical tab (side)</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Features</h2>
       <div class="features">
         <div class="feature">
           <div class="feature-icon">
             <svg viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
           </div>
-          <span>Capture d'écran</span>
+          <span>Screenshot Capture</span>
         </div>
         <div class="feature">
           <div class="feature-icon">
             <svg viewBox="0 0 24 24"><path d="M20 4H4v2h16V4zm1 10v-2l-1-5H4l-1 5v2h1v6h10v-6h4v6h2v-6h1zm-9 4H6v-4h6v4z"/></svg>
           </div>
-          <span>Console logs (30s)</span>
+          <span>Console Logs (30s)</span>
         </div>
         <div class="feature">
           <div class="feature-icon">
             <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
           </div>
-          <span>Webhook n8n</span>
+          <span>Webhook Integration</span>
         </div>
         <div class="feature">
           <div class="feature-icon">
@@ -184,16 +227,16 @@
           <div class="feature-icon">
             <svg viewBox="0 0 24 24"><path d="M10 9h4V6h3l-5-5-5 5h3v3zm-1 1H6V7l-5 5 5 5v-3h3v-4zm14 2l-5-5v3h-3v4h3v3l5-5zm-9 3h-4v3H7l5 5 5-5h-3v-3z"/></svg>
           </div>
-          <span>Déplaçable</span>
+          <span>Draggable</span>
         </div>
         <div class="feature">
           <div class="feature-icon">
             <svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg>
           </div>
-          <span>Minimisable</span>
+          <span>Minimizable</span>
         </div>
       </div>
-      
+
       <div class="stats">
         <div class="stat">
           <div class="stat-value">~5KB</div>
@@ -201,30 +244,44 @@
         </div>
         <div class="stat">
           <div class="stat-value">0</div>
-          <div class="stat-label">Dépendances</div>
+          <div class="stat-label">Dependencies</div>
         </div>
         <div class="stat">
-          <div class="stat-value">FR/EN</div>
-          <div class="stat-label">Langues</div>
+          <div class="stat-value">EN/FR</div>
+          <div class="stat-label">Languages</div>
         </div>
       </div>
     </div>
-    
+
     <div class="card">
-      <h2>📦 Installation</h2>
-      <pre><code>&lt;script 
-  src="https://your-cdn.com/feedback-widget.min.js"
-  data-webhook="https://n8n.mousquetech.com/webhook/feedback"
-  data-app="MonApp"
+      <h2>Installation</h2>
+      <p style="margin-bottom: 15px;"><strong>Floating Mode (default)</strong></p>
+      <pre><code>&lt;script
+  src="https://your-cdn.com/feedback-widget.js"
+  data-webhook="https://your-n8n.com/webhook/feedback"
+  data-app="MyApp"
+  data-project-id="optional-project-uuid"
   data-color="#6366f1"
   data-position="bottom-right"
-  data-lang="fr"
+  data-mode="floating"
+  data-lang="en"
+&gt;&lt;/script&gt;</code></pre>
+
+      <p style="margin: 20px 0 15px 0;"><strong>Tab Mode</strong></p>
+      <pre><code>&lt;script
+  src="https://your-cdn.com/feedback-widget.js"
+  data-webhook="https://your-n8n.com/webhook/feedback"
+  data-app="MyApp"
+  data-color="#10b981"
+  data-position="bottom-left"
+  data-mode="tab"
+  data-lang="en"
 &gt;&lt;/script&gt;</code></pre>
     </div>
-    
+
     <div class="card">
-      <h2>🧪 Tester les logs</h2>
-      <p>Clique sur ces boutons pour générer des logs qui seront capturés par le widget :</p>
+      <h2>Test Console Logs</h2>
+      <p>Click these buttons to generate logs that will be captured by the widget:</p>
       <div class="test-buttons">
         <button class="test-btn log" onclick="console.log('Test log message', {user: 'demo', action: 'click'})">
           console.log()
@@ -240,23 +297,27 @@
         </button>
       </div>
     </div>
-    
+
     <div class="card">
-      <h2>⚙️ Options</h2>
-      <pre><code>data-webhook   → URL du webhook (requis)
-data-app       → Nom de l'application (défaut: hostname)
-data-color     → Couleur principale (défaut: #6366f1)
-data-position  → Position: bottom-right, bottom-left, 
-                 top-right, top-left (défaut: bottom-right)
-data-lang      → Langue: fr, en (défaut: fr)</code></pre>
+      <h2>Configuration Options</h2>
+      <pre><code>data-webhook     → Webhook URL (required)
+data-app         → Application name (default: hostname)
+data-project-id  → Project UUID for issue tracking
+data-color       → Primary color (default: #6366f1)
+data-position    → Position: bottom-right, bottom-left,
+                   top-right, top-left (default: bottom-right)
+data-mode        → Mode: floating, tab (default: floating)
+data-lang        → Language: en, fr (default: en)</code></pre>
     </div>
-    
+
     <div class="card">
-      <h2>📤 Payload envoyé</h2>
+      <h2>Payload Structure</h2>
       <pre><code>{
-  "app": "MonApp",
-  "message": "Message de l'utilisateur",
-  "screenshot": "data:image/jpeg;base64,...",
+  "app": "MyApp",
+  "projectId": "optional-uuid",
+  "title": "Issue title from user",
+  "description": "User's detailed feedback",
+  "screenshot": "data:image/jpeg;base64,... (or null)",
   "logs": [
     { "time": "2025-01-15T10:30:00Z", "level": "error", "message": "..." }
   ],
@@ -265,19 +326,49 @@ data-lang      → Langue: fr, en (défaut: fr)</code></pre>
   "viewport": { "width": 1920, "height": 1080 },
   "screen": { "width": 2560, "height": 1440 },
   "timestamp": "2025-01-15T10:30:15Z",
-  "language": "fr-FR"
+  "language": "en-US"
 }</code></pre>
     </div>
   </div>
 
-  <!-- Le widget ! -->
-  <script 
-    src="./feedback-widget.js"
-    data-webhook="https://webhook.site/test"
-    data-app="DemoApp"
-    data-color="#6366f1"
-    data-position="bottom-right"
-    data-lang="fr"
-  ></script>
+  <!-- Demo: Mock webhook that logs to console -->
+  <script>
+    // Mock webhook handler for demo purposes
+    // In production, configure data-webhook with your actual endpoint
+    window.DEMO_WEBHOOK = 'https://httpbin.org/post';
+  </script>
+
+  <!-- Widget Floating (bottom-right) -->
+  <script>
+    (function() {
+      var cacheBust = Date.now();
+      var script = document.createElement('script');
+      script.src = './feedback-widget.js?v=' + cacheBust;
+      // Use httpbin.org as a safe demo endpoint that echoes back the request
+      script.setAttribute('data-webhook', window.DEMO_WEBHOOK);
+      script.setAttribute('data-app', 'DemoApp-Floating');
+      script.setAttribute('data-color', '#6366f1');
+      script.setAttribute('data-position', 'bottom-right');
+      script.setAttribute('data-mode', 'floating');
+      script.setAttribute('data-lang', 'en');
+      document.body.appendChild(script);
+    })();
+  </script>
+
+  <!-- Widget Tab (right side) -->
+  <script>
+    (function() {
+      var cacheBust = Date.now();
+      var script = document.createElement('script');
+      script.src = './feedback-widget.js?v=' + cacheBust;
+      script.setAttribute('data-webhook', window.DEMO_WEBHOOK);
+      script.setAttribute('data-app', 'DemoApp-Tab');
+      script.setAttribute('data-color', '#10b981');
+      script.setAttribute('data-position', 'bottom-right');
+      script.setAttribute('data-mode', 'tab');
+      script.setAttribute('data-lang', 'en');
+      document.body.appendChild(script);
+    })();
+  </script>
 </body>
 </html>

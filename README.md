@@ -75,7 +75,7 @@ Configure the widget using `data-*` attributes on the script tag:
 | `data-color` | Primary color (hex) | `#6366f1` | No |
 | `data-position` | Widget position | `bottom-right` | No |
 | `data-mode` | Display mode (`floating` or `tab`) | `floating` | No |
-| `data-lang` | Language (`fr` or `en`) | `fr` | No |
+| `data-lang` | Language (`en` or `fr`) | `en` | No |
 
 ### Display Modes
 
@@ -127,7 +127,8 @@ When a user submits feedback, the widget sends a `POST` request with this JSON p
 {
   "app": "MyApp",
   "projectId": "PRJ-123",
-  "message": "User's feedback message",
+  "title": "Issue title from user",
+  "description": "User's detailed feedback message",
   "screenshot": "data:image/jpeg;base64,...",
   "logs": [
     {
@@ -151,8 +152,9 @@ When a user submits feedback, the widget sends a `POST` request with this JSON p
 |-------|------|-------------|
 | `app` | string | Application name |
 | `projectId` | string | Project ID for issue tracking (Linear, etc.) |
-| `message` | string | User's feedback (max 5000 chars) |
-| `screenshot` | string\|null | Base64 JPEG image (max ~500KB) |
+| `title` | string | Issue title (max 200 chars) |
+| `description` | string | User's detailed feedback (max 5000 chars) |
+| `screenshot` | string\|null | Base64 JPEG image (max ~150KB) |
 | `logs` | array | Console logs from the last 30 seconds |
 | `url` | string | Current page URL |
 | `userAgent` | string | Browser user agent |
@@ -186,13 +188,14 @@ When a user submits feedback, the widget sends a `POST` request with this JSON p
 
 ```javascript
 // Express.js example
-app.post('/webhook/feedback', express.json({ limit: '2mb' }), (req, res) => {
-  const { app, message, screenshot, logs, url, timestamp } = req.body;
+app.post('/webhook/feedback', express.json({ limit: '2mb' }), async (req, res) => {
+  const { app, title, description, screenshot, logs, url, timestamp } = req.body;
 
   // Save to database
   await db.feedback.create({
     app,
-    message,
+    title,
+    description,
     screenshot,
     logs: JSON.stringify(logs),
     url,
@@ -227,7 +230,7 @@ The widget follows WCAG 2.1 guidelines:
 
 ## Security
 
-- **Payload Limits** - Screenshots are automatically compressed to ~500KB, messages limited to 5000 characters
+- **Payload Limits** - Screenshots are automatically compressed to ~150KB, titles limited to 200 characters, descriptions limited to 5000 characters
 - **No External Tracking** - No analytics or tracking scripts
 - **CORS** - Ensure your webhook allows requests from your domain
 - **Content Security Policy** - Add `cdn.jsdelivr.net` to your `script-src` if using CSP

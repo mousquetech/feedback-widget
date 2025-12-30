@@ -2,3 +2,17 @@ node_modules/
 *.log
 .DS_Store
 *.tgz
+
+# Conductor workspace attachments (may contain sensitive data)
+.context/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo

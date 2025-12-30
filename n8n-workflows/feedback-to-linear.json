@@ -5,347 +5,121 @@
       "parameters": {
         "httpMethod": "POST",
         "path": "feedback",
-        "responseMode": "responseNode",
-        "options": {
-          "rawBody": false
-        }
+        "options": {}
       },
-      "id": "webhook-trigger",
+      "id": "webhook",
       "name": "Webhook Feedback",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [250, 300],
-      "webhookId": "feedback-widget"
+      "position": [0, 400],
+      "webhookId": "feedback-widget",
+      "notes": "Receives feedback payload from the widget. Expected fields: app, projectId, title, description, screenshot, logs, url, viewport, timestamp, language"
     },
     {
       "parameters": {
-        "jsCode": "// ============================================\n// CONFIGURATION - Domaines autorisés\n// ============================================\n// Récupérer la liste des domaines depuis les variables d'environnement\n// Format attendu: \"domain1.com,domain2.com,*.mousquetech.fr\"\nconst allowedDomainsEnv = $env.ALLOWED_DOMAINS || '';\nconst allowedDomains = allowedDomainsEnv\n  .split(',')\n  .map(d => d.trim().toLowerCase())\n  .filter(d => d.length > 0);\n\n// Si aucun domaine configuré, tout accepter (mode dev)\nif (allowedDomains.length === 0) {\n  return [{ json: { ...items[0].json, securityCheck: 'passed', securityNote: 'No domains configured - accepting all (dev mode)' } }];\n}\n\n// Récupérer l'origine de la requête\nconst origin = $input.first().json.headers?.origin || \n               $input.first().json.headers?.Origin || \n               $input.first().json.headers?.referer ||\n               $input.first().json.headers?.Referer || '';\n\n// Extraire le hostname de l'URL d'origine\nlet originHost = '';\ntry {\n  if (origin) {\n    originHost = new URL(origin).hostname.toLowerCase();\n  }\n} catch (e) {\n  originHost = origin.toLowerCase();\n}\n\n// Fonction pour vérifier si un domaine correspond (avec support wildcard)\nfunction matchesDomain(host, pattern) {\n  if (pattern.startsWith('*.')) {\n    const suffix = pattern.slice(1); // \".domain.com\"\n    return host.endsWith(suffix) || host === pattern.slice(2);\n  }\n  return host === pattern;\n}\n\n// Vérifier si l'origine est autorisée\nconst isAllowed = allowedDomains.some(domain => matchesDomain(originHost, domain));\n\nif (!isAllowed) {\n  throw new Error(`Origin not allowed: ${originHost}. Allowed domains: ${allowedDomains.join(', ')}`);\n}\n\nreturn [{ \n  json: { \n    ...items[0].json, \n    securityCheck: 'passed',\n    originHost: originHost\n  } \n}];"
+        "jsCode": "/**\n * Configuration for Linear integration\n * \n * SETUP INSTRUCTIONS:\n * 1. Replace YOUR_TEAM_ID with your Linear team UUID\n * 2. Replace YOUR_DEFAULT_PROJECT_ID with your default project UUID (optional)\n * 3. Update LABEL_IDS with your Linear label UUIDs\n * \n * To find your IDs:\n * - Team ID: Linear Settings > Workspace > Copy team URL, extract UUID\n * - Project ID: Open project in Linear, copy URL, extract UUID  \n * - Label IDs: Linear API or inspect network requests\n */\n\nconst CONFIG = {\n  // Linear Team UUID - REQUIRED\n  teamId: 'YOUR_TEAM_ID',\n  \n  // Default Project UUID - Used if no projectId in webhook payload\n  defaultProjectId: 'YOUR_DEFAULT_PROJECT_ID',\n  \n  // Label name to UUID mapping\n  // Add your Linear label UUIDs here\n  labelIds: {\n    'Feedback': 'YOUR_FEEDBACK_LABEL_ID',\n    'Improvement': 'YOUR_IMPROVEMENT_LABEL_ID', \n    'Bug': 'YOUR_BUG_LABEL_ID'\n  }\n};\n\n// Store config for later nodes\nreturn [{\n  json: {\n    ...($input.first().json),\n    _config: CONFIG\n  }\n}];"
       },
-      "id": "check-origin",
-      "name": "Vérifier Origine",
+      "id": "config",
+      "name": "Configuration",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [470, 300]
+      "position": [220, 400],
+      "notes": "Define your Linear team, project and label IDs here"
     },
     {
-      "parameters": {
-        "method": "POST",
-        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpQueryAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\n  \"contents\": [\n    {\n      \"parts\": [\n        {\n          \"text\": \"Tu es un assistant qui analyse les retours utilisateurs pour créer des tickets de développement.\\n\\nAnalyse le feedback suivant et retourne un JSON valide (sans markdown, sans ```json) avec cette structure exacte:\\n{\\n  \\\"type\\\": \\\"bug\\\" ou \\\"improvement\\\",\\n  \\\"priority\\\": 1 (urgent), 2 (high), 3 (medium), ou 4 (low),\\n  \\\"title\\\": \\\"Titre court et clair pour l'issue (max 80 caractères)\\\",\\n  \\\"description\\\": \\\"Description détaillée en markdown pour un développeur, incluant: contexte, problème/suggestion, étapes de reproduction si bug, logs pertinents si disponibles\\\"\\n}\\n\\nRègles de priorité:\\n- Urgent (1): Bloque l'utilisateur, perte de données, erreur critique\\n- High (2): Fonctionnalité majeure cassée, impact important\\n- Medium (3): Bug mineur, amélioration utile\\n- Low (4): Cosmétique, nice-to-have\\n\\nRègles de type:\\n- Bug: Quelque chose ne fonctionne pas comme prévu, erreur, crash\\n- Improvement: Nouvelle fonctionnalité, amélioration UX, suggestion\\n\\n---\\nAPPLICATION: {{ $json.body.app }}\\nURL: {{ $json.body.url }}\\nMESSAGE UTILISATEUR:\\n{{ $json.body.message }}\\n\\nLOGS CONSOLE (30 dernières secondes):\\n{{ JSON.stringify($json.body.logs || [], null, 2) }}\\n\\nCONTEXTE TECHNIQUE:\\n- User Agent: {{ $json.body.userAgent }}\\n- Viewport: {{ $json.body.viewport?.width }}x{{ $json.body.viewport?.height }}\\n- Langue: {{ $json.body.language }}\\n---\\n\\nRetourne UNIQUEMENT le JSON, sans aucun texte avant ou après.\"\n        }\n      ]\n    }\n  ],\n  \"generationConfig\": {\n    \"temperature\": 0.2,\n    \"topK\": 40,\n    \"topP\": 0.95,\n    \"maxOutputTokens\": 2048\n  }\n}",
-        "options": {}
-      },
-      "id": "gemini-analyze",
-      "name": "Gemini - Analyser Feedback",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [690, 300],
-      "credentials": {
-        "httpQueryAuth": {
-          "id": "GEMINI_CREDENTIALS_ID",
-          "name": "Gemini API Key"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "jsCode": "// Parser la réponse de Gemini\nconst geminiResponse = $input.first().json;\nconst originalData = $('Vérifier Origine').first().json;\n\nlet analysis;\ntry {\n  // Extraire le texte de la réponse Gemini\n  const responseText = geminiResponse.candidates?.[0]?.content?.parts?.[0]?.text || '';\n  \n  // Nettoyer le texte (enlever les éventuels backticks markdown)\n  const cleanedText = responseText\n    .replace(/```json\\n?/g, '')\n    .replace(/```\\n?/g, '')\n    .trim();\n  \n  analysis = JSON.parse(cleanedText);\n} catch (e) {\n  // En cas d'erreur de parsing, utiliser des valeurs par défaut\n  analysis = {\n    type: 'bug',\n    priority: 3,\n    title: `[${originalData.body.app}] Feedback utilisateur`,\n    description: `## Message utilisateur\\n\\n${originalData.body.message}\\n\\n## Contexte\\n\\n- URL: ${originalData.body.url}\\n- Timestamp: ${originalData.body.timestamp}`\n  };\n}\n\n// Valider et normaliser les valeurs\nconst validTypes = ['bug', 'improvement'];\nconst validPriorities = [1, 2, 3, 4];\n\nif (!validTypes.includes(analysis.type)) {\n  analysis.type = 'bug';\n}\n\nif (!validPriorities.includes(analysis.priority)) {\n  analysis.priority = 3;\n}\n\n// Ajouter le contexte technique à la description\nconst technicalContext = `\\n\\n---\\n\\n## Informations techniques\\n\\n- **Application**: ${originalData.body.app}\\n- **URL**: ${originalData.body.url}\\n- **Timestamp**: ${originalData.body.timestamp}\\n- **User Agent**: ${originalData.body.userAgent}\\n- **Viewport**: ${originalData.body.viewport?.width}x${originalData.body.viewport?.height}\\n- **Langue**: ${originalData.body.language}`;\n\nanalysis.description += technicalContext;\n\nreturn [{\n  json: {\n    ...originalData,\n    analysis: analysis\n  }\n}];"
-      },
-      "id": "parse-gemini",
-      "name": "Parser Réponse Gemini",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [910, 300]
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict"
-          },
-          "conditions": [
-            {
-              "id": "has-screenshot",
-              "leftValue": "={{ $json.body.screenshot }}",
-              "rightValue": "",
-              "operator": {
-                "type": "string",
-                "operation": "isNotEmpty"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "id": "check-screenshot",
-      "name": "Screenshot présent?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "position": [1130, 300]
-    },
-    {
-      "parameters": {
-        "jsCode": "// Préparer le fichier pour l'upload S3\nconst data = $input.first().json;\nconst screenshot = data.body.screenshot;\n\n// Extraire les données base64 (enlever le préfixe data:image/...;base64,)\nconst base64Data = screenshot.replace(/^data:image\\/\\w+;base64,/, '');\n\n// Générer un nom de fichier unique\nconst timestamp = new Date().toISOString().replace(/[:.]/g, '-');\nconst app = (data.body.app || 'unknown').replace(/[^a-zA-Z0-9-_]/g, '_');\nconst fileName = `feedback/${app}/${timestamp}.jpg`;\n\nreturn [{\n  json: {\n    ...data,\n    screenshot: {\n      base64: base64Data,\n      fileName: fileName,\n      contentType: 'image/jpeg'\n    }\n  }\n}];"
-      },
-      "id": "prepare-screenshot",
-      "name": "Préparer Screenshot",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [1350, 200]
-    },
-    {
-      "parameters": {
-        "operation": "upload",
-        "bucketName": "={{ $env.S3_BUCKET_NAME }}",
-        "fileName": "={{ $json.screenshot.fileName }}",
-        "binaryPropertyName": "={{ $json.screenshot.base64 }}",
-        "additionalFields": {
-          "acl": "public-read",
-          "contentType": "image/jpeg"
-        }
-      },
-      "id": "s3-upload",
-      "name": "Upload S3 Scaleway",
-      "type": "n8n-nodes-base.s3",
+      "parameters": { "options": { "temperature": 0 } },
+      "id": "gemini",
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1,
-      "position": [1570, 200],
+      "position": [660, 600],
       "credentials": {
-        "s3": {
-          "id": "S3_CREDENTIALS_ID",
-          "name": "Scaleway S3"
-        }
+        "googlePalmApi": { "id": "YOUR_CREDENTIAL_ID", "name": "Google Gemini API" }
       },
-      "notes": "Configure les credentials S3 avec l'endpoint Scaleway: s3.fr-par.scw.cloud"
+      "notes": "Configure your Gemini API credentials"
     },
     {
       "parameters": {
-        "jsCode": "// Construire l'URL publique du screenshot\nconst data = $input.first().json;\nconst bucketName = $env.S3_BUCKET_NAME || 'feedback-screenshots';\nconst region = $env.S3_REGION || 'fr-par';\nconst fileName = data.screenshot.fileName;\n\n// URL format Scaleway: https://<bucket>.s3.<region>.scw.cloud/<path>\nconst screenshotUrl = `https://${bucketName}.s3.${region}.scw.cloud/${fileName}`;\n\n// Ajouter le screenshot à la description\nconst descriptionWithScreenshot = data.analysis.description + \n  `\\n\\n## Capture d'écran\\n\\n![Screenshot](${screenshotUrl})`;\n\nreturn [{\n  json: {\n    ...data,\n    analysis: {\n      ...data.analysis,\n      description: descriptionWithScreenshot\n    },\n    screenshotUrl: screenshotUrl\n  }\n}];"
+        "jsonSchemaExample": "{\n  \"type\": [\"Feedback\",\"Bug\"],\n  \"priority\": 2,\n  \"title\": \"Short issue title\",\n  \"description\": \"Detailed markdown description with technical context\"\n}"
       },
-      "id": "build-screenshot-url",
-      "name": "Construire URL Screenshot",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [1790, 200]
+      "id": "output-parser",
+      "name": "Structured Output Parser",
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.2,
+      "position": [820, 600]
     },
     {
       "parameters": {
-        "jsCode": "// Pas de screenshot, on continue avec les données existantes\nconst data = $input.first().json;\n\nreturn [{\n  json: {\n    ...data,\n    screenshotUrl: null\n  }\n}];"
+        "promptType": "define",
+        "text": "=You analyze user feedback to create Linear tickets.\n\nRules for \"type\":\n- \"Bug\": error, crash, malfunction\n- \"Improvement\": suggestion, UX enhancement\n- \"Feedback\": always included\n\nRules for \"priority\" (Linear API format):\n- 1: Urgent (blocking/critical)\n- 2: High (major issue)\n- 3: Normal (standard)\n- 4: Low (minor/cosmetic)\n\nRules for \"title\":\n- Maximum 80 characters\n- Clear and actionable summary\n\nRules for \"description\":\n- Markdown format\n- Include detailed description for developers\n- End with a \"## Context\" section including: App, URL, Timestamp, Viewport, Logs\n\n---\nFEEDBACK DATA:\n- APP: {{ $json.body.app }}\n- URL: {{ $json.body.url }}\n- TIMESTAMP: {{ $json.body.timestamp }}\n- VIEWPORT: {{ $json.body.viewport?.width }}x{{ $json.body.viewport?.height }}\n- USER TITLE: {{ $json.body.title }}\n- USER DESCRIPTION: {{ $json.body.description }}\n- CONSOLE LOGS: {{ JSON.stringify($json.body.logs || []) }}\n---",
+        "hasOutputParser": true
       },
-      "id": "no-screenshot",
-      "name": "Sans Screenshot",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [1350, 400]
+      "id": "llm-chain",
+      "name": "Analyze Feedback",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.4,
+      "position": [660, 400]
     },
     {
-      "parameters": {},
-      "id": "merge-paths",
-      "name": "Fusionner",
-      "type": "n8n-nodes-base.merge",
-      "typeVersion": 3,
-      "position": [2010, 300]
+      "parameters": {
+        "jsCode": "/**\n * Prepare the final Linear issue payload\n * - Merges AI analysis with webhook data\n * - Adds screenshot as embedded image if present\n * - Resolves project ID from webhook or uses default\n * - Maps label names to Linear label UUIDs\n */\n\nconst inputItem = $input.first();\nconst configNode = $('Configuration').first().json;\nconst webhookData = $('Webhook Feedback').first().json.body;\nconst config = configNode._config;\n\n// Build description with screenshot\nlet description = inputItem.json.output.description;\n\n// Append screenshot as data URI (Linear auto-uploads embedded images)\nif (webhookData.screenshot) {\n  description += '\\n\\n## Screenshot\\n\\n![Screenshot](' + webhookData.screenshot + ')';\n}\n\n// Resolve project ID: use webhook value if provided, otherwise default\nconst projectId = webhookData.projectId || config.defaultProjectId || null;\n\n// Map label names to UUIDs\nconst labelTypes = inputItem.json.output.type || ['Feedback'];\nconst labelIds = labelTypes\n  .map(t => config.labelIds[t])\n  .filter(id => id && !id.startsWith('YOUR_'));\n\nreturn [{\n  json: {\n    title: inputItem.json.output.title,\n    description: description,\n    priority: inputItem.json.output.priority,\n    teamId: config.teamId,\n    projectId: projectId,\n    labelIds: labelIds\n  }\n}];"
+      },
+      "id": "prepare-issue",
+      "name": "Prepare Issue",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [880, 400]
     },
     {
       "parameters": {
         "method": "POST",
         "url": "https://api.linear.app/graphql",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "linearOAuth2Api",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [{ "name": "Content-Type", "value": "application/json" }]
+        },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"query\": \"mutation IssueCreate($input: IssueCreateInput!) { issueCreate(input: $input) { success issue { id identifier url title } } }\",\n  \"variables\": {\n    \"input\": {\n      \"teamId\": \"{{ $env.LINEAR_TEAM_ID }}\",\n      \"projectId\": \"{{ $json.body.projectId || $env.LINEAR_DEFAULT_PROJECT_ID }}\",\n      \"title\": \"{{ $json.analysis.title.replace(/\\\"/g, '\\\\\\\"') }}\",\n      \"description\": {{ JSON.stringify($json.analysis.description) }},\n      \"priority\": {{ $json.analysis.priority }},\n      \"labelIds\": {{ $json.analysis.type === 'bug' ? JSON.stringify([$env.LINEAR_LABEL_BUG || '']) : JSON.stringify([$env.LINEAR_LABEL_IMPROVEMENT || '']) }}\n    }\n  }\n}",
+        "jsonBody": "={\n  \"query\": \"mutation IssueCreate($input: IssueCreateInput!) { issueCreate(input: $input) { success issue { id identifier title url } } }\",\n  \"variables\": {\n    \"input\": {\n      \"teamId\": {{ JSON.stringify($json.teamId) }},\n      \"title\": {{ JSON.stringify($json.title) }},\n      \"description\": {{ JSON.stringify($json.description) }},\n      \"priority\": {{ $json.priority }}{{ $json.projectId ? ',\\n      \"projectId\": ' + JSON.stringify($json.projectId) : '' }}{{ $json.labelIds && $json.labelIds.length > 0 ? ',\\n      \"labelIds\": ' + JSON.stringify($json.labelIds) : '' }}\n    }\n  }\n}",
         "options": {}
       },
-      "id": "create-linear-issue",
-      "name": "Créer Issue Linear",
+      "id": "create-issue",
+      "name": "Create Linear Issue",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [2230, 300],
+      "position": [1100, 400],
       "credentials": {
-        "httpHeaderAuth": {
-          "id": "LINEAR_CREDENTIALS_ID",
-          "name": "Linear API Key"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={\n  \"success\": true,\n  \"issue\": {\n    \"id\": \"{{ $json.data?.issueCreate?.issue?.id || 'unknown' }}\",\n    \"identifier\": \"{{ $json.data?.issueCreate?.issue?.identifier || 'unknown' }}\",\n    \"url\": \"{{ $json.data?.issueCreate?.issue?.url || '' }}\"\n  }\n}",
-        "options": {}
+        "linearOAuth2Api": { "id": "YOUR_CREDENTIAL_ID", "name": "Linear OAuth2" }
       },
-      "id": "response-success",
-      "name": "Réponse Succès",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
-      "position": [2450, 300]
-    },
-    {
-      "parameters": {
-        "respondWith": "json",
-        "responseBody": "={\n  \"success\": false,\n  \"error\": \"{{ $json.message || 'Internal server error' }}\"\n}",
-        "options": {
-          "responseCode": 500
-        }
-      },
-      "id": "response-error",
-      "name": "Réponse Erreur",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
-      "position": [690, 500]
+      "notes": "Configure your Linear OAuth2 credentials"
     }
   ],
   "connections": {
     "Webhook Feedback": {
-      "main": [
-        [
-          {
-            "node": "Vérifier Origine",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+      "main": [[{ "node": "Configuration", "type": "main", "index": 0 }]]
     },
-    "Vérifier Origine": {
-      "main": [
-        [
-          {
-            "node": "Gemini - Analyser Feedback",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+    "Configuration": {
+      "main": [[{ "node": "Analyze Feedback", "type": "main", "index": 0 }]]
     },
-    "Gemini - Analyser Feedback": {
-      "main": [
-        [
-          {
-            "node": "Parser Réponse Gemini",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+    "Gemini": {
+      "ai_languageModel": [[{ "node": "Analyze Feedback", "type": "ai_languageModel", "index": 0 }]]
     },
-    "Parser Réponse Gemini": {
-      "main": [
-        [
-          {
-            "node": "Screenshot présent?",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+    "Structured Output Parser": {
+      "ai_outputParser": [[{ "node": "Analyze Feedback", "type": "ai_outputParser", "index": 0 }]]
     },
-    "Screenshot présent?": {
-      "main": [
-        [
-          {
-            "node": "Préparer Screenshot",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Sans Screenshot",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+    "Analyze Feedback": {
+      "main": [[{ "node": "Prepare Issue", "type": "main", "index": 0 }]]
     },
-    "Préparer Screenshot": {
-      "main": [
-        [
-          {
-            "node": "Upload S3 Scaleway",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Upload S3 Scaleway": {
-      "main": [
-        [
-          {
-            "node": "Construire URL Screenshot",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Construire URL Screenshot": {
-      "main": [
-        [
-          {
-            "node": "Fusionner",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Sans Screenshot": {
-      "main": [
-        [
-          {
-            "node": "Fusionner",
-            "type": "main",
-            "index": 1
-          }
-        ]
-      ]
-    },
-    "Fusionner": {
-      "main": [
-        [
-          {
-            "node": "Créer Issue Linear",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Créer Issue Linear": {
-      "main": [
-        [
-          {
-            "node": "Réponse Succès",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
+    "Prepare Issue": {
+      "main": [[{ "node": "Create Linear Issue", "type": "main", "index": 0 }]]
     }
   },
-  "settings": {
-    "executionOrder": "v1"
-  },
-  "staticData": null,
+  "active": false,
+  "settings": { "executionOrder": "v1" },
   "meta": {
-    "instanceId": "feedback-widget-linear"
+    "templateCredsSetupCompleted": false
   },
-  "tags": [
-    {
-      "name": "Feedback",
-      "id": "feedback"
-    },
-    {
-      "name": "Linear",
-      "id": "linear"
-    }
-  ]
+  "tags": []
 }

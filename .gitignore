@@ -16,3 +16,7 @@ node_modules/
 .vscode/
 *.swp
 *.swo
+
+# Local dev tools
+conductor.json
+cors-proxy.js

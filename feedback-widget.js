@@ -15,9 +15,6 @@
   }
   window.__FeedbackWidgetInstances++;
 
-  // ============================================
-  // Configuration
-  // ============================================
   const SCRIPT = document.currentScript;
   const CONFIG = {
     webhook: SCRIPT?.getAttribute('data-webhook') || '',
@@ -31,9 +28,6 @@
     maxLogs: 50
   };
 
-  // ============================================
-  // Internationalization (i18n)
-  // ============================================
   const i18n = {
     fr: {
       title: 'Feedback',
@@ -82,9 +76,6 @@
   };
   const t = i18n[CONFIG.lang] || i18n.en;
 
-  // ============================================
-  // Payload Limits
-  // ============================================
   const LIMITS = {
     maxTitleLength: 200,
     maxMessageLength: 5000,
@@ -92,17 +83,8 @@
     screenshotQualities: [0.6, 0.4, 0.3, 0.2] // More aggressive compression
   };
 
-  // ============================================
-  // Console Logs Capture (shared across instances)
-  // ============================================
-  if (!window.__FeedbackWidgetConsoleLogs) {
-    window.__FeedbackWidgetConsoleLogs = [];
-  }
-  if (!window.__FeedbackWidgetOriginalConsole) {
-    window.__FeedbackWidgetOriginalConsole = {};
-  }
-  const consoleLogs = window.__FeedbackWidgetConsoleLogs;
-  const originalConsole = window.__FeedbackWidgetOriginalConsole;
+  const consoleLogs = window.__FeedbackWidgetConsoleLogs = window.__FeedbackWidgetConsoleLogs || [];
+  const originalConsole = window.__FeedbackWidgetOriginalConsole = window.__FeedbackWidgetOriginalConsole || {};
 
   function initConsoleCapture() {
     if (window.__FeedbackWidgetConsoleLoaded) return;
@@ -110,67 +92,33 @@
 
     ['log', 'warn', 'error', 'info', 'debug'].forEach(level => {
       originalConsole[level] = console[level];
-      console[level] = function(...args) {
-        captureLog(level, args);
-        originalConsole[level].apply(console, args);
-      };
+      console[level] = (...args) => { captureLog(level, args); originalConsole[level].apply(console, args); };
     });
-
-    window.addEventListener('error', e => {
-      captureLog('error', [`[Uncaught] ${e.message} at ${e.filename}:${e.lineno}`]);
-    });
-
-    window.addEventListener('unhandledrejection', e => {
-      captureLog('error', [`[Promise] ${e.reason}`]);
-    });
+    window.addEventListener('error', e => captureLog('error', [`[Uncaught] ${e.message} at ${e.filename}:${e.lineno}`]));
+    window.addEventListener('unhandledrejection', e => captureLog('error', [`[Promise] ${e.reason}`]));
   }
 
   function captureLog(level, args) {
-    const now = Date.now();
-    const cutoff = now - (CONFIG.logRetention * 1000);
+    const now = Date.now(), cutoff = now - CONFIG.logRetention * 1000;
     while (consoleLogs.length && consoleLogs[0].ts < cutoff) consoleLogs.shift();
     if (consoleLogs.length >= CONFIG.maxLogs) consoleLogs.shift();
-
-    const msg = args.map(arg => {
-      try {
-        if (arg instanceof Error) return `${arg.name}: ${arg.message}`;
-        if (typeof arg === 'object') return JSON.stringify(arg);
-        return String(arg);
-      } catch { return '[Unserializable]'; }
-    }).join(' ');
-
+    const msg = args.map(a => { try { return a instanceof Error ? `${a.name}: ${a.message}` : typeof a === 'object' ? JSON.stringify(a) : String(a); } catch { return '[Unserializable]'; } }).join(' ');
     consoleLogs.push({ ts: now, level, msg });
   }
 
   function getLogs() {
-    return consoleLogs.map(l => ({
-      time: new Date(l.ts).toISOString(),
-      level: l.level,
-      message: l.msg
-    }));
-  }
-
-  // ============================================
-  // Screenshot
-  // ============================================
-  let html2canvasLoaded = false;
-
-  function loadHtml2Canvas() {
-    return new Promise((resolve, reject) => {
-      if (html2canvasLoaded || window.html2canvas) {
-        html2canvasLoaded = true;
-        return resolve();
-      }
-      const script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
-      script.onload = () => { html2canvasLoaded = true; resolve(); };
-      script.onerror = reject;
-      document.head.appendChild(script);
-    });
+    return consoleLogs.map(l => ({ time: new Date(l.ts).toISOString(), level: l.level, message: l.msg }));
   }
 
   async function takeScreenshot() {
-    await loadHtml2Canvas();
+    if (!window.html2canvas) {
+      await new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js';
+        s.onload = resolve; s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
     const widgets = document.querySelectorAll('.fw-container');
     widgets.forEach(w => w.style.visibility = 'hidden');
 
@@ -216,9 +164,6 @@
     }
   }
 
-  // ============================================
-  // Styles
-  // ============================================
   function injectStyles() {
     if (window.__FeedbackWidgetStylesLoaded) return;
     window.__FeedbackWidgetStylesLoaded = true;
@@ -298,22 +243,12 @@
     document.head.appendChild(style);
   }
 
-  // ============================================
-  // HTML Template
-  // ============================================
   function createWidget(instanceId) {
-    const pos = CONFIG.position.split('-');
-    const isTab = CONFIG.mode === 'tab';
-    // Tab mode: stick to edge, floating: 20px margin
-    const posStyle = isTab
-      ? `${pos[0] === 'top' ? 'top:30%' : 'bottom:30%'};${pos[1] === 'left' ? 'left:0' : 'right:0'}`
-      : `${pos[0] === 'top' ? 'top:20px' : 'bottom:20px'};${pos[1] === 'left' ? 'left:20px' : 'right:20px'}`;
-
+    const [vPos, hPos] = CONFIG.position.split('-'), isTab = CONFIG.mode === 'tab';
     const container = document.createElement('div');
     container.id = 'fw-container-' + instanceId;
-    const positionSide = pos[1] === 'left' ? 'left' : 'right';
-    container.className = 'fw-container fw-mode-' + CONFIG.mode + ' fw-pos-' + positionSide;
-    container.style.cssText = posStyle + ';--fw-color:' + CONFIG.color;
+    container.className = `fw-container fw-mode-${CONFIG.mode} fw-pos-${hPos}`;
+    container.style.cssText = `${vPos}:${isTab ? '30%' : '20px'};${hPos}:${isTab ? 0 : '20px'};--fw-color:${CONFIG.color}`;
     container.innerHTML = `
       <div class="fw-trigger-wrap">
         <button class="fw-trigger" title="${t.title}" aria-label="${t.openFeedback}" aria-haspopup="dialog">
@@ -364,9 +299,6 @@
     return container;
   }
 
-  // ============================================
-  // Widget Class
-  // ============================================
   class FeedbackWidget {
     constructor() {
       this.screenshot = null;
@@ -412,8 +344,8 @@
       this.submitBtn.addEventListener('click', () => this.submit());
 
       // Character count
-      this.titleInput.addEventListener('input', () => this.updateTitleCharCount());
-      this.message.addEventListener('input', () => this.updateCharCount());
+      this.titleInput.addEventListener('input', () => this.updateCharCount(this.titleInput, this.titleCharCount, LIMITS.maxTitleLength, 20));
+      this.message.addEventListener('input', () => this.updateCharCount(this.message, this.charCount, LIMITS.maxMessageLength, 500));
 
       // Keyboard navigation
       document.addEventListener('keydown', e => {
@@ -422,15 +354,12 @@
         if (e.key === 'Tab' && this.isOpen) this.handleFocusTrap(e);
       });
 
-      // Drag (desktop)
+      // Drag (mouse + touch)
+      const dragOpts = { passive: false };
       this.header.addEventListener('mousedown', e => this.startDrag(e));
-      document.addEventListener('mousemove', e => this.drag(e));
-      document.addEventListener('mouseup', () => this.endDrag());
-
-      // Drag (mobile)
-      this.header.addEventListener('touchstart', e => this.startDrag(e), { passive: false });
-      document.addEventListener('touchmove', e => this.drag(e), { passive: false });
-      document.addEventListener('touchend', () => this.endDrag());
+      this.header.addEventListener('touchstart', e => this.startDrag(e), dragOpts);
+      ['mousemove', 'touchmove'].forEach(ev => document.addEventListener(ev, e => this.drag(e), dragOpts));
+      ['mouseup', 'touchend'].forEach(ev => document.addEventListener(ev, () => this.endDrag()));
     }
 
     open() {
@@ -487,44 +416,10 @@
       this.previewStatus.textContent = '';
     }
 
-    updateTitleCharCount() {
-      const len = this.titleInput.value.length;
-      const max = LIMITS.maxTitleLength;
-      const remaining = max - len;
-
-      if (len === 0) {
-        this.titleCharCount.textContent = '';
-        this.titleCharCount.className = 'fw-title-char-count';
-      } else if (remaining <= 0) {
-        this.titleCharCount.textContent = `0 / ${max}`;
-        this.titleCharCount.className = 'fw-title-char-count fw-error';
-      } else if (remaining <= 20) {
-        this.titleCharCount.textContent = `${remaining} / ${max}`;
-        this.titleCharCount.className = 'fw-title-char-count fw-warning';
-      } else {
-        this.titleCharCount.textContent = `${len} / ${max}`;
-        this.titleCharCount.className = 'fw-title-char-count';
-      }
-    }
-
-    updateCharCount() {
-      const len = this.message.value.length;
-      const max = LIMITS.maxMessageLength;
-      const remaining = max - len;
-
-      if (len === 0) {
-        this.charCount.textContent = '';
-        this.charCount.className = 'fw-char-count';
-      } else if (remaining <= 0) {
-        this.charCount.textContent = `0 / ${max}`;
-        this.charCount.className = 'fw-char-count fw-error';
-      } else if (remaining <= 500) {
-        this.charCount.textContent = `${remaining} / ${max}`;
-        this.charCount.className = 'fw-char-count fw-warning';
-      } else {
-        this.charCount.textContent = `${len} / ${max}`;
-        this.charCount.className = 'fw-char-count';
-      }
+    updateCharCount(input, display, max, warn) {
+      const len = input.value.length, remaining = max - len, base = display.className.split(' ')[0];
+      display.textContent = len === 0 ? '' : `${remaining <= 0 ? 0 : remaining <= warn ? remaining : len} / ${max}`;
+      display.className = base + (remaining <= 0 ? ' fw-error' : remaining <= warn ? ' fw-warning' : '');
     }
 
     handleFocusTrap(e) {
@@ -632,51 +527,30 @@
       setTimeout(() => this.toast.className = 'fw-toast', 3000);
     }
 
+    getXY(e) { const p = e.touches?.[0] || e; return [p.clientX, p.clientY]; }
+
     startDrag(e) {
       if (window.innerWidth <= 480) return;
-      e.preventDefault();
-      this.isDragging = true;
-      
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      const rect = this.container.getBoundingClientRect();
-      
-      this.dragOffset.x = clientX - rect.left;
-      this.dragOffset.y = clientY - rect.top;
+      e.preventDefault(); this.isDragging = true;
+      const [x, y] = this.getXY(e), rect = this.container.getBoundingClientRect();
+      this.dragOffset = { x: x - rect.left, y: y - rect.top };
       this.container.style.transition = 'none';
     }
 
     drag(e) {
       if (!this.isDragging) return;
       e.preventDefault();
-      
-      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-      
-      let x = clientX - this.dragOffset.x;
-      let y = clientY - this.dragOffset.y;
-      
-      const maxX = window.innerWidth - this.container.offsetWidth;
-      const maxY = window.innerHeight - this.container.offsetHeight;
-      x = Math.max(0, Math.min(x, maxX));
-      y = Math.max(0, Math.min(y, maxY));
-      
-      this.container.style.left = x + 'px';
-      this.container.style.top = y + 'px';
-      this.container.style.right = 'auto';
-      this.container.style.bottom = 'auto';
+      const [cx, cy] = this.getXY(e);
+      const x = Math.max(0, Math.min(cx - this.dragOffset.x, window.innerWidth - this.container.offsetWidth));
+      const y = Math.max(0, Math.min(cy - this.dragOffset.y, window.innerHeight - this.container.offsetHeight));
+      Object.assign(this.container.style, { left: x + 'px', top: y + 'px', right: 'auto', bottom: 'auto' });
     }
 
     endDrag() {
-      if (!this.isDragging) return;
-      this.isDragging = false;
-      this.container.style.transition = '';
+      if (this.isDragging) { this.isDragging = false; this.container.style.transition = ''; }
     }
   }
 
-  // ============================================
-  // Init
-  // ============================================
   function init() {
     if (!CONFIG.webhook) {
       console.warn('[FeedbackWidget] No webhook URL. Add data-webhook attribute.');

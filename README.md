@@ -3,7 +3,7 @@
 A lightweight, accessible, and customizable feedback widget for any web application. Capture user feedback with screenshots and console logs, and send it to your webhook.
 
 ![Version](https://img.shields.io/badge/version-1.0.0-blue.svg)
-![Size](https://img.shields.io/badge/gzip-~5.5KB-green.svg)
+![Size](https://img.shields.io/badge/gzip-~6.5KB-green.svg)
 ![License](https://img.shields.io/badge/license-MIT-brightgreen.svg)
 
 ## Features

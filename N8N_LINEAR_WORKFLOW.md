@@ -5,7 +5,7 @@ This document explains how to configure an n8n workflow to automatically create 
 ## Architecture
 
 ```
-Widget → n8n Webhook → [S3 Upload (optional)] → Linear Create Issue
+Widget → n8n Webhook → Linear Create Issue
 ```
 
 ## Workflow Overview
@@ -52,26 +52,7 @@ Expected payload structure:
 }
 ```
 
-### 2. (Optional) S3 Presign URL Generator
-
-If you want to upload screenshots to S3:
-
-**Node: AWS S3 - Generate Presigned URL**
-- Operation: Generate Presigned URL
-- Method: PUT
-- Bucket Name: `your-bucket-name`
-- File Key: `feedback-screenshots/{{ $json.filename }}`
-- Expiration: 3600 (1 hour)
-
-**Expected response for the widget:**
-```json
-{
-  "url": "https://s3.amazonaws.com/presigned-url...",
-  "key": "feedback-screenshots/feedback-1234567890.jpg"
-}
-```
-
-### 3. Format Description for Linear
+### 2. Format Description for Linear
 
 **Node: Code (JavaScript)**
 
@@ -94,12 +75,7 @@ description += `- **Language**: ${data.language}\n\n`;
 // Add screenshot if available
 if (data.screenshot) {
   description += `## Screenshot\n`;
-  if (data.screenshot.startsWith('http')) {
-    description += `![Screenshot](${data.screenshot})\n\n`;
-  } else {
-    // Embed base64 directly - Linear will process it
-    description += `![Screenshot](${data.screenshot})\n\n`;
-  }
+  description += `![Screenshot](${data.screenshot})\n\n`;
 }
 
 // Add console logs
@@ -122,7 +98,7 @@ return {
 };
 ```
 
-### 4. Create Linear Issue
+### 3. Create Linear Issue
 
 **Node: Linear - Create Issue**
 
@@ -138,34 +114,16 @@ Additional options:
 - **Project**: Use `{{ $json.projectId }}` to assign to a specific project
 - **Links**: Add the page URL `{{ $json.url }}`
 
-### 5. (Optional) Send Confirmation
+### 4. (Optional) Send Confirmation
 
 **Node: HTTP Request** (optional)
 If you want to confirm creation to the widget or send a notification.
 
 ## Widget Configuration
 
-### With S3
-
 ```html
 <script
-  src="./feedback-widget.js"
-  data-webhook="https://your-n8n.com/webhook/feedback"
-  data-s3-presign-url="https://your-n8n.com/webhook/s3-presign"
-  data-app="MyApp"
-  data-project-id="your-linear-project-uuid"
-  data-color="#10b981"
-  data-position="bottom-right"
-  data-mode="floating"
-  data-lang="en"
-></script>
-```
-
-### Without S3 (dataURL in payload)
-
-```html
-<script
-  src="./feedback-widget.js"
+  src="./feedback-widget.min.js"
   data-webhook="https://your-n8n.com/webhook/feedback"
   data-app="MyApp"
   data-project-id="your-linear-project-uuid"
@@ -181,7 +139,6 @@ If you want to confirm creation to the widget or send a notification.
 | Parameter | Description | Required | Example |
 |-----------|-------------|----------|---------|
 | `data-webhook` | n8n webhook URL | Yes | `https://your-n8n.com/webhook/feedback` |
-| `data-s3-presign-url` | URL to get S3 presigned URLs | No | `https://your-n8n.com/webhook/s3-presign` |
 | `data-app` | Application name | No | `MyApp` |
 | `data-project-id` | Linear project UUID | No | `abc-123-def-456` |
 | `data-color` | Widget color | No | `#10b981` |
@@ -215,8 +172,7 @@ If you want to confirm creation to the widget or send a notification.
 
 - Use HTTPS for all endpoints
 - Add authentication to the n8n webhook
-- Limit payload size (max 5MB recommended)
-- Validate S3 presigned URLs
+- Limit payload size (max 2MB recommended)
 - Add rate limiting
 - Sanitize inputs before creating issues
 - Never expose API keys or credentials in client-side code
@@ -224,6 +180,6 @@ If you want to confirm creation to the widget or send a notification.
 ## Support
 
 For questions or issues:
-- GitHub Issues: [your repository URL]
+- GitHub Issues: https://github.com/mousquetech/feedback-widget/issues
 - Linear Documentation: https://linear.app/docs
 - n8n Documentation: https://docs.n8n.io

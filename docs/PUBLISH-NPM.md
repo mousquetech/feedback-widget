@@ -1,84 +1,84 @@
-# Publier sur npm
+# Publishing to npm
 
-Guide pas à pas pour publier le Feedback Widget sur npm.
+Step-by-step guide to publish the Feedback Widget to npm.
 
-## Prérequis
+## Prerequisites
 
-- Node.js installé (v16+)
-- Un compte npm gratuit
+- Node.js installed (v16+)
+- A free npm account
 
-## Étape 1 : Créer un compte npm
+## Step 1: Create an npm account
 
-1. Va sur https://www.npmjs.com/signup
-2. Crée un compte gratuit
-3. Vérifie ton email
+1. Go to https://www.npmjs.com/signup
+2. Create a free account
+3. Verify your email
 
-## Étape 2 : Se connecter à npm
+## Step 2: Login to npm
 
 ```bash
 npm login
 ```
 
-Tu devras entrer :
+You will need to enter:
 - Username
 - Password
 - Email
-- OTP (si 2FA activé)
+- OTP (if 2FA enabled)
 
-## Étape 3 : Vérifier le package
+## Step 3: Verify the package
 
 ```bash
-# Vérifier ce qui sera publié
+# Check what will be published
 npm pack --dry-run
 ```
 
-Tu devrais voir :
+You should see:
 ```
 npm notice 📦  @mousquetech/feedback-widget@1.0.0
 npm notice Tarball Contents
-npm notice 24.3kB feedback-widget.js
-npm notice 17.3kB feedback-widget.min.js
+npm notice 27.2kB feedback-widget.js
+npm notice 21.2kB feedback-widget.min.js
 npm notice 1.1kB  package.json
 ```
 
-## Étape 4 : Publier
+## Step 4: Publish
 
 ```bash
-# Première publication (package scoped = @mousquetech/...)
+# First publication (scoped package = @mousquetech/...)
 npm publish --access public
 ```
 
-## Étape 5 : Vérifier
+## Step 5: Verify
 
-Va sur https://www.npmjs.com/package/@mousquetech/feedback-widget
+Go to https://www.npmjs.com/package/@mousquetech/feedback-widget
 
 ---
 
-## Mises à jour futures
+## Future Updates
 
-### Mettre à jour la version
+### Update the version
 
 ```bash
 # Patch (1.0.0 -> 1.0.1) - bug fixes
 npm version patch
 
-# Minor (1.0.0 -> 1.1.0) - nouvelles fonctionnalités
+# Minor (1.0.0 -> 1.1.0) - new features
 npm version minor
 
 # Major (1.0.0 -> 2.0.0) - breaking changes
 npm version major
 ```
 
-### Republier
+### Republish
 
 ```bash
-npm run build   # Régénérer le fichier minifié
+npm run build   # Regenerate the minified file
 npm publish
 ```
 
 ---
 
-## Utilisation après publication
+## Usage After Publishing
 
 ### Via npm
 
@@ -100,37 +100,37 @@ npm install @mousquetech/feedback-widget
 
 ---
 
-## Commandes récapitulatives
+## Command Reference
 
-| Action | Commande |
-|--------|----------|
-| Se connecter | `npm login` |
-| Voir ce qui sera publié | `npm pack --dry-run` |
-| Publier | `npm publish --access public` |
-| Bump version patch | `npm version patch` |
-| Bump version minor | `npm version minor` |
-| Bump version major | `npm version major` |
-| Dépublier (24h max) | `npm unpublish @mousquetech/feedback-widget@1.0.0` |
+| Action | Command |
+|--------|---------|
+| Login | `npm login` |
+| Preview publish | `npm pack --dry-run` |
+| Publish | `npm publish --access public` |
+| Bump patch version | `npm version patch` |
+| Bump minor version | `npm version minor` |
+| Bump major version | `npm version major` |
+| Unpublish (24h max) | `npm unpublish @mousquetech/feedback-widget@1.0.0` |
 
 ---
 
 ## Troubleshooting
 
-### Erreur "402 Payment Required"
+### Error "402 Payment Required"
 
-Tu as oublié `--access public`. Les packages scoped (@org/name) sont privés par défaut.
+You forgot `--access public`. Scoped packages (@org/name) are private by default.
 
 ```bash
 npm publish --access public
 ```
 
-### Erreur "403 Forbidden"
+### Error "403 Forbidden"
 
-Le nom du package est déjà pris. Change le nom dans `package.json`.
+The package name is already taken. Change the name in `package.json`.
 
-### Erreur "E401 Unauthorized"
+### Error "E401 Unauthorized"
 
-Tu n'es pas connecté ou ta session a expiré.
+You are not logged in or your session has expired.
 
 ```bash
 npm login
